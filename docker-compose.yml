@@ -20,7 +20,7 @@ services:
         limits:
           # Chặn Next chiếm hết RAM của máy khi tải cao, tránh kéo sập các container khác.
           memory: 1g
-    restart: on-failure
+    restart: "no"
 
 networks:
   ecommerce-net:
