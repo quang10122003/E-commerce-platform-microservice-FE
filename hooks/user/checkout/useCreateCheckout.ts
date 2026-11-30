@@ -12,13 +12,12 @@ import { useCreateCheckoutMutation } from "@/lib/redux/services/checkout-api";
 import { getApiErrorMessage } from "@/lib/utils";
 import { buildCreateCheckoutRequest, getCheckoutPaymentUrl, isCheckoutStreamResult } from "@/utils/checkout.utils";
 import type { CheckoutItem, CheckoutPaymentMethod, CreateCheckoutResponse } from "@/types/user/checkout";
+import type { SseEventHandlers } from "@/types/shared/sse";
 
 interface CheckoutOrderFields {
   note: string;
   paymentMethod: CheckoutPaymentMethod;
 }
-
-const CHECKOUT_EVENTS = ["CHECKOUT_SUCCEEDED", "CHECKOUT_FAILED"] as const;
 
 // Gửi đúng dữ liệu đang hiển thị, không gọi lại API sản phẩm hoặc báo giá.
 export function useCreateCheckout(items: CheckoutItem[], total: number | null, shippingAddress: string | null, recipientName: string | null, phone: string | null, ready: boolean, reloadCheckout: () => void) {
@@ -123,19 +122,26 @@ export function useCreateCheckout(items: CheckoutItem[], total: number | null, s
     return true;
   };
 
-  const handleEvent = (name: string, value: unknown) => {
-    if (!result || terminalRef.current) return;
-    if (!isCheckoutStreamResult(value, result.checkoutId)) {
-      setStreamError(true);
-      notifyError("Dữ liệu kết quả checkout không hợp lệ. Vui lòng kết nối lại.");
-      return;
-    }
-    if (name === "CHECKOUT_FAILED" && "reason" in value) {
-      failCheckout(value.reason);
-    } else if (name === "CHECKOUT_SUCCEEDED" && "paymentMethod" in value && !completeCheckout(value.paymentMethod, value.orderIds, value.urlPayment)) {
-      setStreamError(true);
-      notifyError("Đường dẫn thanh toán không hợp lệ. Vui lòng kết nối lại để nhận kết quả checkout.");
-    }
+  // Trả null khi checkout đã kết thúc hoặc dữ liệu stream không thuộc checkout hiện tại.
+  const readStreamResult = (value: unknown) => {
+    if (!result || terminalRef.current) return null;
+    if (isCheckoutStreamResult(value, result.checkoutId)) return value;
+    setStreamError(true);
+    notifyError("Dữ liệu kết quả checkout không hợp lệ. Vui lòng kết nối lại.");
+    return null;
+  };
+  const checkoutStreamHandlers: SseEventHandlers = {
+    CHECKOUT_FAILED: (value) => {
+      const data = readStreamResult(value);
+      if (data && "reason" in data) failCheckout(data.reason);
+    },
+    CHECKOUT_SUCCEEDED: (value) => {
+      const data = readStreamResult(value);
+      if (data && "paymentMethod" in data && !completeCheckout(data.paymentMethod, data.orderIds, data.urlPayment)) {
+        setStreamError(true);
+        notifyError("Đường dẫn thanh toán không hợp lệ. Vui lòng kết nối lại để nhận kết quả checkout.");
+      }
+    },
   };
   const applyCheckoutResult = (data: CreateCheckoutResponse) => {
     if (!result || terminalRef.current || data.checkoutId !== result.checkoutId) return;
@@ -151,7 +157,7 @@ export function useCreateCheckout(items: CheckoutItem[], total: number | null, s
   };
   useCheckoutResultFallback(result, result !== null && !streamComplete, applyCheckoutResult);
   const { reconnect } = useSse(result?.status === "PROCESSING" && !streamComplete ? `/api/notifications/checkouts/${result.checkoutId}/stream` : null,
-    CHECKOUT_EVENTS, handleEvent, handleStreamError, () => setStreamError(false));
+    checkoutStreamHandlers, handleStreamError, () => setStreamError(false));
 
   // Chỉ tải lại sản phẩm và báo giá sau khi người mua xác nhận lỗi nghiệp vụ.
   const acknowledgeFailure = () => {

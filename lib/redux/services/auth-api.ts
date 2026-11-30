@@ -34,6 +34,9 @@ export const authApi = baseApi.injectEndpoints({
     recoverSession: builder.mutation<ApiResponse<AccessTokenValidationResponse>, void>({
       query: () => ({ url: "/api/auth/session", method: "POST" }),
     }),
+    refreshSession: builder.mutation<ApiResponse<AccessTokenValidationResponse>, void>({
+      query: () => ({ url: "/api/auth/session", method: "POST", params: { refresh: "1" } }),
+    }),
     logout: builder.mutation<void, void>({
       query: () => ({
         url: "/api/auth/logout",
@@ -46,6 +49,7 @@ export const authApi = baseApi.injectEndpoints({
 export const {
   useCheckTokenQuery,
   useRecoverSessionMutation,
+  useRefreshSessionMutation,
   useLoginMutation,
   useLogoutMutation,
   useRegisterMutation,

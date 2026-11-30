@@ -56,17 +56,16 @@ export function useShopHeader() {
       window.removeEventListener("popstate", syncSearchQuery);
     };
   }, [pathname]);
-  // Gọi API logout và xóa thông tin user khỏi Redux sau khi thành công.
-  const handleLogout = async () => {
-    try {
-      await logout().unwrap();
-      dispatch(clearUser());
-      setIsAccountMenuOpen(false);
-      setIsMobileMenuOpen(false);
-      router.refresh();
-    } catch(e) {
-      throw Error("lỗi khi khi server logout "+e)
-    }
+  // Cập nhật giao diện ngay, gọi BFF ngầm rồi làm mới server state sau khi cookie được xóa.
+  const handleLogout = () => {
+    dispatch(clearUser());
+    setIsAccountMenuOpen(false);
+    setIsMobileMenuOpen(false);
+    setIsAuthModalOpen(false);
+
+    return logout().unwrap()
+      .catch(() => undefined)
+      .finally(() => router.refresh());
   };
 
   // Đóng dropdown tài khoản khi người dùng bấm ra bên ngoài.

@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   Menu,
-  Bell,
   ChevronDown,
   LogOut,
   Store,
@@ -13,6 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui";
 import { useShopHeader } from "@/hooks/user/header/useShopHeader";
+import { NotificationBell } from "@/components/shared/notification/notification-bell";
 import type { SellerShopProfile } from "@/types/shop/profile";
 
 interface SellerTopbarProps {
@@ -51,13 +51,7 @@ export function SellerTopbar({ onToggleSidebar, shop }: SellerTopbarProps) {
 
       {/* Thông báo và thông tin shop trên topbar. */}
       <div className="flex items-center gap-3">
-        <Button
-          variant="outline"
-          size="icon-sm"
-          className="relative text-slate-600 hover:text-main h-9 w-9 rounded-xl border-slate-200"
-        >
-          <Bell className="w-4 h-4" />
-        </Button>
+        <NotificationBell variant="shop" />
 
         <div className="h-5 w-px bg-slate-200" />
 

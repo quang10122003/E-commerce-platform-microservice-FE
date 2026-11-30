@@ -24,7 +24,8 @@ export async function POST(request: Request) {
   try {
     const result = await serverFetch<AccessTokenValidationResponse>("api/auth/check_token", {
       method: "GET", cache: "no-store", cookieMode: "read-write",
-      refreshSession: request.method === "GET" && new URL(request.url).searchParams.get("refresh") === "1",
+      // POST đã kiểm tra origin; client cần ép cấp token mới khi quyền vừa đổi ở server.
+      refreshSession: new URL(request.url).searchParams.get("refresh") === "1",
     });
     return NextResponse.json(result.payload, { status: result.status });
   } catch {

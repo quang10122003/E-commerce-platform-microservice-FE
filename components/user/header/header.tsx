@@ -5,6 +5,8 @@ import { HeaderMobileDrawer } from "./header-mobile-drawer";
 import { HeaderSearch } from "./header-search";
 import { HeaderCartView } from "./header-cart-view";
 import { PlatformShopBrand } from "./platform-shop-brand";
+import { NotificationBell } from "@/components/shared/notification/notification-bell";
+import { useMediaQuery } from "@/hooks/shared/useMediaQuery";
 import Link from "next/link";
 import {
   Store,
@@ -46,6 +48,9 @@ export function ShopHeader() {
     handleSearch,
     user,
   } = useShopHeader();
+  // Mỗi chuông mở một kết nối SSE riêng nên chỉ render bản đúng breakpoint thay vì ẩn bằng CSS.
+  const isDesktop = useMediaQuery("(min-width: 768px)");
+  const showNotificationBell = Boolean(user) && !isAuthChecking;
 
   return (
     <>
@@ -60,6 +65,7 @@ export function ShopHeader() {
 
             {/* 2.3 DESKTOP ACTIONS */}
             <div className="hidden md:flex items-center gap-3 shrink-0">
+              {showNotificationBell && isDesktop === true && <NotificationBell variant="header" />}
               {/* Giỏ hàng */}
               <HeaderCartView isAuthChecking={isAuthChecking} itemCount={itemCount} showCartBadge={showCartBadge} variant="desktop" />
               {/* Khu vực tài khoản và các thao tác nhanh của người dùng. */}
@@ -136,6 +142,7 @@ export function ShopHeader() {
 
             {/* 2.4 MOBILE HAMBURGER BUTTON */}
             <div className="md:hidden flex items-center gap-2 shrink-0">
+              {showNotificationBell && isDesktop === false && <NotificationBell variant="header-mobile" />}
               <HeaderCartView isAuthChecking={isAuthChecking} itemCount={itemCount} showCartBadge={showCartBadge} variant="mobile" />
               <button
                 type="button"
