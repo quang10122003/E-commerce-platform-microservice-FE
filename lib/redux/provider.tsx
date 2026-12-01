@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Provider } from "react-redux";
 
 import { AuthInitializer } from "@/components/auth/auth-initializer";
+import { ConfirmDialogProvider } from "@/components/ui/confirm-dialog";
 import { makeStore, type AppStore } from "./store";
 
 type ReduxProviderProps = {
@@ -18,7 +19,9 @@ export function ReduxProvider({ children, hasAuthTokens }: ReduxProviderProps) {
 
   return (
     <Provider store={store}>
-      <AuthInitializer hasAuthTokens={hasAuthTokens}>{children}</AuthInitializer>
+      <ConfirmDialogProvider>
+        <AuthInitializer hasAuthTokens={hasAuthTokens}>{children}</AuthInitializer>
+      </ConfirmDialogProvider>
     </Provider>
   );
 }

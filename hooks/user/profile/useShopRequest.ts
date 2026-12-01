@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useNotification } from "@/hooks/shared/useNotification";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useProvinces, useWards } from "@/hooks/shared/useProvinces";
 import {
   useCancelShopRequestMutation, useCreateShopRequestMutation, useGetMyLatestShopRequestQuery,
@@ -20,6 +21,7 @@ export function useShopRequest() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const { notifySuccess, notifyError } = useNotification();
+  const confirmDialog = useConfirmDialog();
   const latestQuery = useGetMyLatestShopRequestQuery(undefined, { skip: !isOpen });
   const [createShopRequest] = useCreateShopRequestMutation();
   const [cancelShopRequest, { isLoading: isCancelling }] = useCancelShopRequestMutation();
@@ -100,7 +102,11 @@ export function useShopRequest() {
   const submit = (event: FormEvent<HTMLFormElement>) => form.handleSubmit(submitRequest)(event);
 
   const cancel = async () => {
-    if (!latest || !window.confirm("Hủy đơn đăng ký mở shop đang chờ duyệt?")) return;
+    if (!latest || !(await confirmDialog({
+      title: "Hủy đơn đăng ký mở shop?",
+      message: "Đơn đăng ký mở shop đang chờ duyệt sẽ bị hủy.",
+      confirmLabel: "Hủy đơn",
+    }))) return;
     try {
       await cancelShopRequest(latest.id).unwrap();
       notifySuccess("Đã hủy đơn đăng ký mở shop.");

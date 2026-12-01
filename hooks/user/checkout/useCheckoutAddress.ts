@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useNotification } from "@/hooks/shared/useNotification";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useProvinces, useWards } from "@/hooks/shared/useProvinces";
 import {
   useCreateAddressMutation, useDeleteAddressMutation, useGetMyAddressesQuery, useSetDefaultAddressMutation,
@@ -24,6 +25,7 @@ export function useCheckoutAddress() {
   const [deleteAddress] = useDeleteAddressMutation();
   const [setDefaultAddress] = useSetDefaultAddressMutation();
   const { notifyError } = useNotification();
+  const confirmDialog = useConfirmDialog();
   const [pendingId, setPendingId] = useState<number | null>(null);
   const addresses = addressesQuery.data?.success ? addressesQuery.data.data ?? [] : [];
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -61,8 +63,12 @@ export function useCheckoutAddress() {
     }
   };
 
-  const remove = (item: UserAddress) => {
-    if (!window.confirm(`Xóa địa chỉ "${formatAddress(item)}"? Thao tác này không thể hoàn tác.`)) return;
+  const remove = async (item: UserAddress) => {
+    if (!(await confirmDialog({
+      title: "Xóa địa chỉ?",
+      message: `Địa chỉ "${formatAddress(item)}" sẽ bị xóa. Thao tác này không thể hoàn tác.`,
+      confirmLabel: "Xóa địa chỉ",
+    }))) return;
     void runAction(item.id, () => deleteAddress(item.id).unwrap(), "Không thể xóa địa chỉ.");
   };
 

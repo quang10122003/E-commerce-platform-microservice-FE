@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRemoveShopFlashSaleItemMutation } from "@/lib/redux/services/flash-sale-api";
 import { useNotification } from "@/hooks/shared/useNotification";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { getApiErrorMessage } from "@/lib/utils";
 import type { ShopFlashSaleItem } from "@/types/shop/flash-sale";
 
@@ -10,16 +11,21 @@ import type { ShopFlashSaleItem } from "@/types/shop/flash-sale";
 export function useShopFlashSaleItemActions(campaignId: string) {
   const [removeItem] = useRemoveShopFlashSaleItemMutation();
   const { notifySuccess, notifyError } = useNotification();
+  const confirmDialog = useConfirmDialog();
   // Giữ mã dòng đang xóa để khóa thao tác và hiển thị tiến trình.
   const [deletingItemId, setDeletingItemId] = useState<number | null>(null);
   // Chặn request lặp ngay lập tức, trước khi React cập nhật giao diện.
   const deletingRef = useRef(false);
 
-  // Xác nhận bằng hộp thoại trình duyệt; mutation tự tải lại danh sách khi thành công.
+  // Xác nhận thao tác xóa trước khi gọi mutation.
   const requestDelete = async (item: ShopFlashSaleItem) => {
     if (deletingRef.current) return;
     const options = item.options.map(option => `${option.name}: ${option.value}`).join(" · ");
-    if (!window.confirm(`Xóa đăng ký Flash Sale của "${item.productName}"${options ? ` (${options})` : ""}?`)) return;
+    if (!(await confirmDialog({
+      title: "Xóa đăng ký Flash Sale?",
+      message: `Đăng ký Flash Sale của "${item.productName}"${options ? ` (${options})` : ""} sẽ bị xóa.`,
+      confirmLabel: "Xóa đăng ký",
+    }))) return;
     deletingRef.current = true;
     setDeletingItemId(item.itemId);
     try {
