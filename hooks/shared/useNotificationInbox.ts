@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useSse } from "@/hooks/shared/useSse";
 import { useRefreshCurrentUser } from "@/hooks/auth/useRefreshCurrentUser";
 import { useAppDispatch } from "@/lib/redux/hooks";
+import { userApi } from "@/lib/redux/services/user-api";
 import {
   notificationApi, useGetNotificationsQuery, useGetUnreadNotificationCountQuery, useLazyGetNotificationsQuery,
   useMarkNotificationsReadMutation,
@@ -100,7 +101,16 @@ export function useNotificationInbox() {
             if (pathname ==="/shop/orders") router.refresh();
             break;
           case "SHOP_REQUEST_REJECTED":
-            if (pathname === "/user/profile") router.refresh();
+            if (pathname === "/user/profile") {
+              dispatch(userApi.util.invalidateTags(["ShopRequest"]));
+              router.refresh();
+            }
+            break;
+          case "USER_LOCK_CHANGED":
+            void refreshCurrentUser();
+            break;
+          case "SHOP_LOCK_CHANGED":
+            if (pathname.startsWith("/shop/")) router.refresh();
             break;
           case "FLASH_SALE_CAMPAIGN_PUBLISHED":
             if (pathname === "/flash-sale" || pathname === "/" ) router.refresh();
@@ -115,7 +125,7 @@ export function useNotificationInbox() {
       knownRealtimeIdsRef.current.add(data.id);
       setRealtimeItems((current) => mergeNotifications(current, [data]));
     },
-  }), [pathname, refetchUnreadCount, refreshCurrentUser, router]);
+  }), [dispatch, pathname, refetchUnreadCount, refreshCurrentUser, router]);
   const { refetch } = firstPage;
   const { reconnect } = useSse(NOTIFICATION_STREAM_URL, handlers, () => setStreamError(true), () => {
     setStreamError(false);
